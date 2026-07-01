@@ -1,0 +1,27 @@
+# Core Deep Learning & GNN
+torch>=2.0.0
+torch-geometric>=2.3.0
+transformers>=4.30.0
+sentencepiece
+
+# Parsing & Graphs
+tree-sitter>=0.21.0
+tree-sitter-c>=0.21.0
+networkx>=3.0
+
+# Data Pipeline & Crawler
+PyGithub>=1.58.0
+requests>=2.30.0
+tqdm>=4.65.0
+
+# Testing & Utilities
+pytest>=7.3.0
+h5py>=3.8.0
+matplotlib>=3.7.0
+ipykernel
+accelerate>=1.1.0
+onnx>=1.14.0
+onnxscript
+tree-sitter-cpp
+
+
