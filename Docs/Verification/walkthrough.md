@@ -34,37 +34,37 @@ C/C++ 하이브리드 분석 기능 확장 및 **10대 핵심 MISRA C/C++ 규칙
 ## 2. 📁 최종 구현 소스코드 일람
 
 *   **수집 및 구문 변환**:
-    *   [crawler.py](file:///d:/Source/Private/LearnAI/src/data/crawler.py): permissive 라이선스 GitHub 오픈소스 C/C++ 파일 대용량 수집 모듈.
-    *   [parser.py](file:///d:/Source/Private/LearnAI/src/data/parser.py): tree-sitter AST를 이용한 NetworkX 그래프 생성기. C/C++ 확장자 자동 분기 파싱 지원.
+    *   [crawler.py](../../src/data/crawler.py): permissive 라이선스 GitHub 오픈소스 C/C++ 파일 대용량 수집 모듈.
+    *   [parser.py](../../src/data/parser.py): tree-sitter AST를 이용한 NetworkX 그래프 생성기. C/C++ 확장자 자동 분기 파싱 지원.
 *   **라벨링 & 결함 합성**:
-    *   [rules_detector.py](file:///d:/Source/Private/LearnAI/src/data/rules_detector.py): **10대 핵심 MISRA 규칙**(Rule 15.6, 21.3, 5-2-4, 17.7, 21.8, 15.7, 12.1, 2.2, 15.5, 20.7) 검출용 규칙 엔진.
-    *   [mutator.py](file:///d:/Source/Private/LearnAI/src/data/mutator.py): 정상 C/C++ 코드의 중괄호를 소거하여 결함 데이터를 합성하는 증강 도구.
-    *   [dataset.py](file:///d:/Source/Private/LearnAI/src/data/dataset.py): 학습용 PyG `.pt` 포맷 데이터셋 빌더. 10대 규칙의 3대 라벨 맵 매핑 반영.
+    *   [rules_detector.py](../../src/data/rules_detector.py): **10대 핵심 MISRA 규칙**(Rule 15.6, 21.3, 5-2-4, 17.7, 21.8, 15.7, 12.1, 2.2, 15.5, 20.7) 검출용 규칙 엔진.
+    *   [mutator.py](../../src/data/mutator.py): 정상 C/C++ 코드로부터 10대 핵심 규칙 위반 결함들을 단일 및 복합 조합(1:N) 모드로 인위적으로 합성해 내는 대규모 데이터 증강 도구.
+    *   [dataset.py](../../src/data/dataset.py): 학습용 PyG `.pt` 포맷 데이터셋 빌더. 10대 규칙의 3대 라벨 맵 매핑 반영.
 *   **GNN & Transformer 모델 엔진**:
-    *   [gnn.py](file:///d:/Source/Private/LearnAI/src/models/gnn.py): Graph Attention Network(GAT) 노드 분류 모델 정의.
-    *   [losses.py](file:///d:/Source/Private/LearnAI/src/models/losses.py): 클래스 불균형 문제를 극복하기 위해 설계된 **Focal Loss** 연산 모듈.
-    *   [train_gnn_focal.py](file:///d:/Source/Private/LearnAI/src/models/train_gnn_focal.py): Focal Loss를 사용하여 오탐률을 정밀 필터링하는 GNN 고도화 트레이너.
-    *   [evaluate_gnn.py](file:///d:/Source/Private/LearnAI/src/models/evaluate_gnn.py): 오탐률(FPR) 및 정밀도/재현율 평가 벤치마킹 보고서 생성기.
-    *   [train_transformer.py](file:///d:/Source/Private/LearnAI/src/models/train_transformer.py): 수집된 프롬프트-타겟 개선 코드 데이터베이스로 T5-small을 파인튜닝하는 리메디에이터 학습 엔진.
+    *   [gnn.py](../../src/models/gnn.py): Graph Attention Network(GAT) 노드 분류 모델 정의.
+    *   [losses.py](../../src/models/losses.py): 클래스 불균형 문제를 극복하기 위해 설계된 **Focal Loss** 연산 모듈.
+    *   [train_gnn_focal.py](../../src/models/train_gnn_focal.py): Focal Loss를 사용하여 오탐률을 정밀 필터링하는 GNN 고도화 트레이너.
+    *   [evaluate_gnn.py](../../src/models/evaluate_gnn.py): 오탐률(FPR) 및 정밀도/재현율 평가 벤치마킹 보고서 생성기.
+    *   [train_transformer.py](../../src/models/train_transformer.py): 수집된 프롬프트-타겟 개선 코드 데이터베이스로 T5-small을 파인튜닝하는 리메디에이터 학습 엔진.
 *   **추론 및 배포 채널**:
-    *   [context_extractor.py](file:///d:/Source/Private/LearnAI/src/data/context_extractor.py): 위반 지점의 전후 맥락을 CodeT5 입력 포맷으로 변환해주는 전처리 모듈.
-    *   [inference_pipeline.py](file:///d:/Source/Private/LearnAI/src/models/inference_pipeline.py): 파싱 -> GNN 검열 -> 10대 정적 규칙 검사기 병합 -> 컨텍스트 추출 -> 10가지 개별 교정 코드 생성을 구현한 E2E 추론 엔진.
-    *   [export_onnx.py](file:///d:/Source/Private/LearnAI/src/models/export_onnx.py): 파이썬 종속성 없이 밀리초급 초저지연 배포를 가능하게 만드는 GNN 모델의 **ONNX 포팅** 컴파일러.
-    *   [lsp_server.py](file:///d:/Source/Private/LearnAI/src/models/lsp_server.py): VSCode 클라이언트와 Stdio 파이프로 실시간 통신하여 물결선 및 전구 패치를 렌더링하는 백엔드 **LSP 서버**.
+    *   [context_extractor.py](../../src/data/context_extractor.py): 위반 지점의 전후 맥락을 CodeT5 입력 포맷으로 변환해주는 전처리 모듈.
+    *   [inference_pipeline.py](../../src/models/inference_pipeline.py): 파싱 -> GNN 검열 -> 10대 정적 규칙 검사기 병합 -> 컨텍스트 추출 -> 10가지 개별 교정 코드 생성을 구현한 E2E 추론 엔진.
+    *   [export_onnx.py](../../src/models/export_onnx.py): 파이썬 종속성 없이 밀리초급 초저지연 배포를 가능하게 만드는 GNN 모델의 **ONNX 포팅** 컴파일러.
+    *   [lsp_server.py](../../src/models/lsp_server.py): VSCode 클라이언트와 Stdio 파이프로 실시간 통신하여 물결선 및 전구 패치를 렌더링하는 백엔드 **LSP 서버**.
 
 ---
 
 ## 3. 🧪 종합 유닛 테스트 및 성능 결과 검증
 
-### 3.1. Pytest 결과 (18개 전체 통과)
+### 3.1. Pytest 결과 (20개 전체 통과)
 ```bash
 .\venv\Scripts\pytest
-======================= 18 passed, 5 warnings in 6.68s ========================
+======================= 20 passed, 5 warnings in 6.78s ========================
 ```
-*   C/C++ 다중 파싱, AST 변환, 10대 핵심 규칙 개별 감지기 통과 테스트, C++ explicit static_cast 룰 검증, PyG 데이터셋 직렬화, GNN 노드 차원 추론, Focal Loss 연산, 평가 보고서 산출, Context 추출기 윈도우, E2E 추론, ONNX 컴파일, LSP JSON-RPC 입출력 통신 검증까지 작성된 **18개의 유닛 테스트 케이스가 단 하나의 오류도 없이 100% 완벽 통과**되었습니다.
+*   C/C++ 다중 파싱, AST 변환, 10대 핵심 규칙 개별 감지기 통과 테스트, C++ explicit static_cast 룰 검증, PyG 데이터셋 직렬화, GNN 노드 차원 추론, Focal Loss 연산, 평가 보고서 산출, Context 추출기 윈도우, E2E 추론, ONNX 컴파일, LSP JSON-RPC 입출력 통신 검증, 그리고 **10대 규칙 단일/복합 변이 엔진 및 오프셋 보존 검증**까지 작성된 **20개의 유닛 테스트 케이스가 단 하나의 오류도 없이 100% 완벽 통과**되었습니다.
 
 ### 3.2. GNN 성능 비교 벤치마크 (Weighted CE vs Focal Loss)
-우리의 [evaluate_gnn.py](file:///d:/Source/Private/LearnAI/src/models/evaluate_gnn.py)에 의해 산출된 validation 데이터셋 벤치마크 결과입니다.
+우리의 [evaluate_gnn.py](../../src/models/evaluate_gnn.py)에 의해 산출된 validation 데이터셋 벤치마크 결과입니다.
 
 *   **Focal Loss의 가치 입증**:
     *   정상(Normal) 코드가 99%를 차지하는 극심한 불균형 상태에서, 일반 Loss 모델은 오탐을 제어하기 어려운 경계면 문제를 가집니다.
@@ -103,4 +103,4 @@ VSCode Extension 연동을 위해 Stdio 백그라운드 서버로 대기시키�
 
 > [!IMPORTANT]
 > **최종 연동 문서 정보 안내**
-> VSCode 확장(Extension) 클라이언트 프로젝트의 `package.json` 세부 규격과 TypeScript LSP 바인딩 소스코드는 **[VSCode Extension 개발 가이드 (vscode_extension_guide.md)](file:///d:/Source/Private/LearnAI/Docs/vscode_extension_guide.md)**에 영구 보존되어 있으니 마켓플레이스 등록 및 IDE 배포 시 활용하시기 바랍니다.
+> VSCode 확장(Extension) 클라이언트 프로젝트의 `package.json` 세부 규격과 TypeScript LSP 바인딩 소스코드는 **[VSCode Extension 개발 가이드](../Guides/vscode_extension_guide.md)**에 영구 보존되어 있으니 마켓플레이스 등록 및 IDE 배포 시 활용하시기 바랍니다.

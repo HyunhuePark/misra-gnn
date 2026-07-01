@@ -6,7 +6,7 @@
 
 ## 📂 [Step 1] 데이터 수집 및 구문 파싱 (CSCI-100)
 
-### 1.1. crawler.py ([crawler.py](file:///d:/Source/Private/LearnAI/src/data/crawler.py))
+### 1.1. crawler.py ([crawler.py](../../src/data/crawler.py))
 GitHub 저장소로부터 C/C++ 소스코드 파일을 수집하는 유틸리티 모듈입니다.
 
 *   `crawl_github_repository(owner, repo, target_dir)`
@@ -18,7 +18,7 @@ GitHub 저장소로부터 C/C++ 소스코드 파일을 수집하는 유틸리티
     *   **인풋**: `download_url` (URL 문자열), `save_path` (저장할 절대 경로)
     *   **아웃풋**: `bool` (다운로드 성공 여부)
 
-### 1.2. parser.py ([parser.py](file:///d:/Source/Private/LearnAI/src/data/parser.py))
+### 1.2. parser.py ([parser.py](../../src/data/parser.py))
 tree-sitter 구문 파서를 이용해 소스코드를 추상 구문 트리(AST)로 빌드하고, 이를 NetworkX의 MultiDiGraph 구조체로 매핑합니다.
 
 *   `parse_code(code_bytes, is_cpp=False)`
@@ -38,7 +38,7 @@ tree-sitter 구문 파서를 이용해 소스코드를 추상 구문 트리(AST)
 
 ## 📂 [Step 2] 규칙 감지 및 결함 데이터 합성 (CSCI-200)
 
-### 2.1. rules_detector.py ([rules_detector.py](file:///d:/Source/Private/LearnAI/src/data/rules_detector.py))
+### 2.1. rules_detector.py ([rules_detector.py](../../src/data/rules_detector.py))
 AST 구문 노드의 타입 및 텍스트 구조를 스캔하여 10대 핵심 MISRA C/C++ 위반을 잡아내는 Heuristic 규칙 엔진입니다.
 
 *   `detect_rule_15_6(graph)`: `if/for/while` 노드의 하위에 중괄호(`compound_statement`)가 누락되었는지 확인합니다.
@@ -56,19 +56,27 @@ AST 구문 노드의 타입 및 텍스트 구조를 스캔하여 10대 핵심 MI
     *   **인풋**: `graph` (CSU-120 파서가 출력한 NetworkX 그래프)
     *   **아웃풋**: `list[dict]` (검출된 위반 사항들의 JSON 형태 정보 리스트)
 
-### 2.2. mutator.py ([mutator.py](file:///d:/Source/Private/LearnAI/src/data/mutator.py))
-정상 코드의 AST에서 중괄호(`{ }`)의 문자열 위치(Byte offset)를 정확히 찾아내어 소거함으로써 훈련용 결함 코드를 인위적으로 합성합니다.
+### 2.2. mutator.py ([mutator.py](../../src/data/mutator.py))
+정상 코드의 AST 분석을 기초로 10대 MISRA C/C++ 규칙 위반 결함을 인위적으로 합성하며, 단일 결함 및 조합 복합 결함 모드를 통해 1:N 오답 코드를 양산하는 변이 엔진 클래스(`CCodeMutator`)입니다.
 
-*   `find_compound_statements(node, code_bytes)`
-    *   **목적**: tree-sitter AST 노드 중 중괄호 괄호로 싸인 `compound_statement` 노드들의 위치 정보와 내부 코드 시작/끝 인덱스를 DFS로 수집합니다.
-    *   **인풋**: `node` (루트 노드), `code_bytes` (원본 소스 바이너리)
-    *   **아웃풋**: `list[dict]` (중괄호 시작/끝 바이트 오프셋 정보 맵)
-*   `mutate_file(file_path, output_path)`
-    *   **목적**: 정상 파일을 읽어 중괄호를 공백 문자(` `)로 치환해 위반 결함 파일을 합성하여 지정된 경로에 씁니다.
-    *   **인풋**: `file_path` (정상 원본 파일 경로), `output_path` (합성된 결함 파일을 쓸 저장 경로)
-    *   **아웃풋**: `bool` (결함 합성 성공 여부)
+*   `gather_all_candidates(root)`
+    *   **목적**: 입력받은 AST 루트 노드로부터 10대 규칙에 부합하는 모든 변이 가능 후보 지점(Candidate)을 스캔하여 리스트로 취합합니다.
+    *   **인풋**: `root` (tree-sitter AST 루트 노드)
+    *   **아웃풋**: `list[tuple]` (각 항목은 `(rule_name, candidate_data, mutate_fn)` 구조의 튜플)
+*   `generate_combinatorial_mutants(file_path, max_mutants_per_file=20)`
+    *   **목적**: 정상 파일을 읽어 발견된 변이 후보들을 수학적 부분집합 조합으로 결합하고, 조합 폭발 방지 및 랜덤 샘플링 알고리즘을 적용하여 한 파일로부터 복수의 복합 결함 오답 코드들을 대량 생성합니다.
+    *   **조합 수립 로직**:
+        *   총 후보 수 $K \le 5$인 경우: 전체 공집합을 제외한 $2^K - 1$개 조합 전량 생성.
+        *   총 후보 수 $K > 5$인 경우: 파일당 최대 개수 상한 내에서, 모든 1-Fault 단일 결함($K$개) 우선 생성 ➔ 모든 2-Fault 이중 결함 무작위 셔플링 후 상한까지 채움 ➔ 여유분 발생 시 3-Fault 이상 다중 결함 샘플링 적용.
+    *   **치환 오프셋 정합성 보장**: 다중 결함 변이 적용 시 문자열 크기 변경에 따른 앞선 노드 인덱스 틀어짐을 차단하기 위해, 선택된 후보 리스트를 파일의 끝에서부터(start_byte 기준 내림차순) 역순으로 정렬하여 점진적 치환을 진행합니다.
+    *   **인풋**: `file_path` (원본 정상 코드 경로), `max_mutants_per_file` (파일당 생성할 최대 오답 개수)
+    *   **아웃풋**: `list[str]` (위반 결함들이 주입된 변이 C/C++ 소스코드 텍스트 목록)
+*   `mutate_rule_15_6`, `mutate_rule_21_3`, `mutate_rule_5_2_4`, `mutate_rule_17_7`, `mutate_rule_21_8`, `mutate_rule_15_7`, `mutate_rule_12_1`, `mutate_rule_2_2`, `mutate_rule_15_5`, `mutate_rule_20_7`
+    *   **목적**: 10대 규칙 각각에 특화된 소스코드 변이 바이트 치환 및 오프셋 보존 연산 헬퍼 메서드군입니다.
+    *   **인풋**: `code_bytes` (원본 바이트 스트림), `candidate` (치환 대상 노드/데이터), `is_cpp` (C++ 문법 적용 여부)
+    *   **아웃풋**: `bytes` (치환 완료된 결함 주입 소스코드 바이트 스트림)
 
-### 2.3. dataset.py ([dataset.py](file:///d:/Source/Private/LearnAI/src/data/dataset.py))
+### 2.3. dataset.py ([dataset.py](../../src/data/dataset.py))
 NetworkX 그래프와 Heuristic 위반 라벨 정보를 PyTorch Geometric 텐서 객체(`data.pt`)로 직렬화 빌드합니다.
 
 *   `networkx_to_pyg(graph, violations)`
@@ -80,7 +88,7 @@ NetworkX 그래프와 Heuristic 위반 라벨 정보를 PyTorch Geometric 텐서
 
 ## 📂 [Step 3] AI 모델 설계 및 오탐 억제 훈련 (CSCI-300 & 400)
 
-### 3.1. gnn.py ([gnn.py](file:///d:/Source/Private/LearnAI/src/models/gnn.py))
+### 3.1. gnn.py ([gnn.py](../../src/models/gnn.py))
 *   `MISRAGNN.__init__(self, vocab_size, embed_dim=64, hidden_dim=64, num_classes=3)`
     *   **목적**: 단어 임베딩 레이어, **2개 계층의 Graph Attention Network(GATConv)** 인접 정보 어텐션 가중치 레이어 및 최종 클래스 분류용 리니어 헤드를 선언합니다.
 *   `forward(self, data)`
@@ -88,13 +96,13 @@ NetworkX 그래프와 Heuristic 위반 라벨 정보를 PyTorch Geometric 텐서
     *   **인풋**: `torch_geometric.data.Data` 객체
     *   **아웃풋**: `torch.Tensor` (크기: `[N, 3]`)
 
-### 3.2. losses.py ([losses.py](file:///d:/Source/Private/LearnAI/src/models/losses.py))
+### 3.2. losses.py ([losses.py](../../src/models/losses.py))
 *   `FocalLoss.forward(self, inputs, targets)`
     *   **목적**: 정상 코드(Class 0)가 대다수인 상황에서, 정답을 높은 확률로 맞춘 노드들의 기여도는 0에 가깝게 소거(`(1 - p_t)^gamma`)하고 틀린 소수 결함 노드의 손실율을 집중 증폭시켜 GNN 오탐률을 정밀 튜닝합니다.
     *   **인풋**: `inputs` (GNN 예측 로짓 텐서), `targets` (실제 정답 라벨 텐서)
     *   **아웃풋**: `torch.Tensor` (오차 역전파용 최종 훈련 Loss 값)
 
-### 3.3. context_extractor.py ([context_extractor.py](file:///d:/Source/Private/LearnAI/src/data/context_extractor.py))
+### 3.3. context_extractor.py ([context_extractor.py](../../src/data/context_extractor.py))
 *   `extract_context(file_path, line_num, rule_name)`
     *   **목적**: 위반이 발생한 대상 라인을 감싸는 전후 $N$줄의 코드 버퍼를 슬라이싱하고, T5 트랜스포머의 추론 제안용 템플릿(프롬프트) 문자열로 구성합니다.
     *   **인풋**: `file_path` (소스파일 경로), `line_num` (위반 라인), `rule_name` (위반 규칙)
@@ -104,7 +112,7 @@ NetworkX 그래프와 Heuristic 위반 라벨 정보를 PyTorch Geometric 텐서
 
 ## 📂 [Step 4] E2E 통합 추론 및 LSP 서버 구동 (CSCI-500)
 
-### 4.1. inference_pipeline.py ([inference_pipeline.py](file:///d:/Source/Private/LearnAI/src/models/inference_pipeline.py))
+### 4.1. inference_pipeline.py ([inference_pipeline.py](../../src/models/inference_pipeline.py))
 *   `run_pipeline(c_file_path)`
     *   **목적**:
         1. 파서(`CCodeParser`)를 가동해 NetworkX AST 빌드.
@@ -115,7 +123,7 @@ NetworkX 그래프와 Heuristic 위반 라벨 정보를 PyTorch Geometric 텐서
     *   **인풋**: `c_file_path` (스캔 대상 소스파일 경로)
     *   **아웃풋**: `list[dict]` (라인 번호, 규칙명, 제안 패치 코드가 묶인 최종 추론 배열)
 
-### 4.2. lsp_server.py ([lsp_server.py](file:///d:/Source/Private/LearnAI/src/models/lsp_server.py))
+### 4.2. lsp_server.py ([lsp_server.py](../../src/models/lsp_server.py))
 VSCode 에디터와 Stdio 표준 파이프로 대화하는 JSON-RPC 백엔드 데몬 서버입니다.
 
 *   `publish_diagnostics(c_file_path)`

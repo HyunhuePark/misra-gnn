@@ -145,7 +145,7 @@ class MISRADetector:
                 children = [t for s, t, ed in graph.out_edges(node_id, data=True) if ed.get('type') == "AST_CHILD"]
                 has_else = False
                 for cid in children:
-                    if graph.nodes[cid].get('type') == 'else':
+                    if graph.nodes[cid].get('type') in ['else', 'else_clause']:
                         has_else = True
                 
                 # Check if nested under an if_statement's else
@@ -153,13 +153,13 @@ class MISRADetector:
                 is_nested_else = False
                 if parents:
                     pdata = graph.nodes[parents[0]]
-                    if pdata.get('type') == 'else' or pdata.get('type') == 'if_statement':
+                    if pdata.get('type') in ['else', 'else_clause', 'if_statement']:
                         is_nested_else = False
                         # Walk up to see if nested under else branch of an if
                         curr = parents[0]
                         while curr is not None:
                             curr_data = graph.nodes[curr]
-                            if curr_data.get('type') == 'else':
+                            if curr_data.get('type') in ['else', 'else_clause']:
                                 is_nested_else = True
                                 break
                             up_edges = [s for s, t, ed in graph.in_edges(curr, data=True) if ed.get('type') == "AST_CHILD"]
